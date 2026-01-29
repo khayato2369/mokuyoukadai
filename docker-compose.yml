@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  # 1. WebサーバーとPHP実行環境
+  web:
+    # 既存の 'image: php:8.2-apache' を削除またはコメントアウトし、
+    # 以下の build 設定に置き換えます。
+    build:
+      context: . # 現在のディレクトリ (プロジェクトルート) にある Dockerfile を参照
+      dockerfile: Dockerfile
+    container_name: diary-app-web
+    ports:
+      - "8080:80"
+    volumes:
+      - ./src:/var/www/html
+    environment:
+      # ... (中略：DB接続情報) ...
+      MYSQL_HOST: db
+      MYSQL_DATABASE: diary_db
+      MYSQL_USER: user
+      MYSQL_PASSWORD: password
+    depends_on:
+      - db
+  # ... (db と phpmyadmin の設定はそのまま)
+
+  # 2. データベースサーバー
+  db:
+    image: mysql:8.0 # MySQL 8.0 の公式イメージを使用
+    container_name: diary-app-db
+    ports:
+      - "3306:3306" # (オプション) ホストからもDBに接続したい場合に開ける
+    environment:
+      # データベースの初期設定
+      MYSQL_ROOT_PASSWORD: root_password # rootユーザーのパスワード
+      MYSQL_DATABASE: diary_db # 初回起動時に作成されるデータベース名
+      MYSQL_USER: user # アプリケーションが使用するユーザー名
+      MYSQL_PASSWORD: password # アプリケーションが使用するパスワード
+    volumes:
+      - db_data:/var/lib/mysql # データを永続化するためのボリューム
+
+  # 3. データベース管理GUI (オプション)
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: diary-app-pma
+    ports:
+      - "8081:80" # ホストの8081ポートでphpMyAdminにアクセス
+    environment:
+      PMA_HOST: db # 接続先ホスト名 (docker-composeのサービス名)
+      MYSQL_ROOT_PASSWORD: root_password
+    depends_on:
+      - db
+
+# データの永続化
+volumes:
+  db_data:
